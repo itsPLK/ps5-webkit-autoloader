@@ -7,9 +7,9 @@ served normally via HTTP or cached individually via AppCache:
   - style.css, app.js
   - src/ (runtime scripts from remote-loader)
   - vendor/wobkot/ (Wobkot firmware implementation and deferred kernel scripts)
-  - offsets/ and the private ROP worker used only when Poops is selected
+  - offsets/ and the private ROP worker used by the Wobkot userland runtime
   - shared/ (shellcode and elfldr daemon)
-  - payloads/ (autoloader orchestrator, Poops, Wobkot Relapse, autoload.js)
+  - payloads/ (autoloader orchestrator, Wobkot Relapse, autoload.js)
   - <target>.elf (payload binary)
 """
 
@@ -122,8 +122,6 @@ def main():
     # 4. Copy payloads
     relapse_src = os.path.join(loader_dir, "payloads", "relapse.js")
     shutil.copy2(relapse_src, os.path.join(output_dir, "payloads", "relapse.js"))
-    poops_src = os.path.join(loader_dir, "payloads", "poops.js")
-    shutil.copy2(poops_src, os.path.join(output_dir, "payloads", "poops.js"))
 
     shutil.copy2(os.path.join(repo_root, "payloads", "autoload.js"), os.path.join(output_dir, "payloads", "autoload.js"))
     shutil.copy2(os.path.join(repo_root, "payloads", "autoloader.js"), os.path.join(output_dir, "payloads", "autoloader.js"))

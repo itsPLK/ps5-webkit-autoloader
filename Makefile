@@ -25,7 +25,7 @@ BUILD_TITLE := $(shell $(PYTHON) tools/gen_version.py --title)
 endif
 
 # Modular autoloader page carrying autoloader.js (selection orchestrator),
-# Wobkot Relapse, Poops, autoload.js, autoload.elf, and elfldr.elf.
+# Wobkot Relapse, autoload.js, autoload.elf, and elfldr.elf.
 # All assets are cached individually via AppCache or served via HTTP.
 ELFLDR_TAG ?= $(shell git -C third_party/ps5-elfldr describe --tags --always 2>/dev/null || echo v0.27-b57d0e9)
 ELFLDR_VIRTUAL := shared/elfldr-ps5-$(ELFLDR_TAG).elf
@@ -77,8 +77,8 @@ $(INSTALLER_LOGO): assets/icon.svg
 payload-deps:
 	./tools/download_deps.sh
 
-# Modular autoloader page directory carrying autoloader.js first, the selected
-# Poops/Relapse exploit second, and autoload.js/target ELF last.
+# Modular autoloader page directory carrying autoloader.js first, the Wobkot
+# Relapse exploit second, and autoload.js/target ELF last.
 page: payload-deps
 	@mkdir -p build/autoloader
 	$(PYTHON) tools/build_modular_page.py \

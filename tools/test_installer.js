@@ -40,7 +40,6 @@ function setup(file, options = {}) {
     document: { getElementById: key => nodes[key] },
     navigator: {
       userAgent: options.fw ? 'PlayStation 5/' + options.fw : (options.ua !== undefined ? options.ua : 'Mozilla/5.0'),
-      onLine: options.onLine !== undefined ? options.onLine : true,
     },
     localStorage: {
       getItem: key => (saved.has(key) ? saved.get(key) : null),
@@ -109,7 +108,7 @@ const runInstaller = options => setup('frontend/installer-page/index.html',
 
   // Successful install clears both pending and legacy exploit keys.
   const rerun = setup('frontend/installer-page/index.html',
-    { fw: '11.00', seed: { wkal_exploit: 'poops', wkal_pending: 'relapse' } });
+    { fw: '11.00', seed: { wkal_exploit: 'legacy', wkal_pending: 'relapse' } });
   rerun.listeners.cached();
   await flush();
   assert.equal(rerun.saved.get('wkal_pending'), undefined, 'pending must be cleared');
@@ -229,7 +228,7 @@ const runInstaller = options => setup('frontend/installer-page/index.html',
 
   // 10. The pointer redirects only on a complete cache to the unified index.html.
   for (const incomplete of [false, true]) {
-    const pointer = setup('frontend/pointer/index.html', { incomplete, fw: '11.00', onLine: true });
+    const pointer = setup('frontend/pointer/index.html', { incomplete, fw: '11.00' });
     await flush();
     assert.equal(pointer.target(), incomplete ? undefined : '/app/test-version/index.html');
     if (incomplete) assert.match(pointer.nodes.status.textContent, /incomplete/);

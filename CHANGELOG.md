@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.9.0] - 2026-12-07
+
+### Dependencies
+* Updated Wobkot to [`728f988`](https://github.com/ufm42/wobkot/tree/728f988)
+  - Relapse now works fully offline.
+
+### Changed
+* Dropped the Poops payload; Wobkot Relapse is the only kernel exploit.
+
 ## [v0.8.4] - 2026-11-23
 
 ### Dependencies

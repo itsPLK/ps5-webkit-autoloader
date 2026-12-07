@@ -2,7 +2,7 @@
 
 This repository installs an offline homescreen app and bundles a modular HTML
 page built by `third_party/ps5-webkit-remote-loader`. Remote-loader owns WebKit,
-the Wobkot firmware implementation, native-call ROP, Relapse, Poops, and the payload runtime.
+the Wobkot firmware implementation, native-call ROP, Relapse, and the payload runtime.
 It also owns the shared native installer helpers and SDK Docker recipe. This
 repository provides `include/installer_config.h` for its app name, title ID,
 assets and log prefix. Remote-loader has no dependency on this repository.
@@ -27,18 +27,14 @@ The autoloader runs `payloads/autoloader.js` first as its selection orchestrator
    it logs success, skips the kernel exploit and autoload, and exits cleanly.
 2. `isJailbroken(api)` probes if the process already has root privileges (`uid 0`
    via `syscall(24)`). If already jailbroken, it skips the kernel exploit and autoload.
-3. If exploitation is needed, `selectExploit(api)` applies the automatic policy:
-   - **3.00–6.x**: Wobkot Relapse (Poops profiles begin at 7.00)
-   - **12.02–13.60**: Wobkot Relapse
-   - **7.00–12.00 with an active network interface**: Wobkot Relapse
-   - **7.00–12.00 offline**: Poops
-4. The orchestrator pre-fetches the chosen exploit code, `payloads/autoload.js`,
+3. If exploitation is needed, `selectExploit()` dispatches Wobkot Relapse on
+   every supported firmware.
+4. The orchestrator pre-fetches `payloads/relapse.js`, `payloads/autoload.js`,
    and the target payload ELF before running the kernel exploit. Wobkot's deferred
    scripts and binaries are separate AppCache entries.
-5. The orchestrator executes the chosen exploit via `await api.executePayload(exploitCode)`.
-   Both choices share Wobkot's userland and on-screen logging. Poops lazily starts
-   its isolated worker-chain backend only when selected. The exploit performs
-   jailbreak patching and starts `elfldr` on port 9021.
+5. The orchestrator executes Relapse via `await api.executePayload(exploitCode)`.
+   It shares Wobkot's userland and on-screen logging, performs jailbreak patching
+   and starts `elfldr` on port 9021.
 6. The orchestrator then executes `autoload.js` via
    `await api.executePayload(autoloadCode, [elfName, elfBytes])`, which stages the pre-fetched
    ELF into anonymous memory and streams it to `elfldr` on loopback port 9021.
@@ -61,16 +57,15 @@ The server's only selection logic is deciding per request whether to include the
 in memory or C variables.
 
 The Wobkot adapter rejects unsupported firmware before running WebKit. The active
-range is 3.00–13.60. Poops' compatibility offsets cover 7.00–13.60; selection
-uses it only through 12.00. The former Lua translation layer is not packaged.
+range is 3.00–13.60.
 
 ## Build
 
 The build stages the upstream remote-loader sources without patching them:
 
 - `make page`: verify/download dependencies, then stage remote-loader's Wobkot
-  runtime, Poops compatibility assets, both exploit payloads, `autoloader.js`,
-  `autoload.js`, and the target ELF into `build/autoloader/`.
+  runtime, Relapse payload, `autoloader.js`, `autoload.js`, and the target ELF
+  into `build/autoloader/`.
 - `make all`: stage the installer page, stable pointer and generated HTML; generate
   a compressed C registry and AppCache manifest; compile `installer.elf` with the
   PS5 SDK. Both installers compile remote-loader's `installer/common` sources;
@@ -147,8 +142,8 @@ and updates with two app configurations, embedded resources, service errors,
 notifications, browser launch, foreground-user cleanup, long-log truncation and
 raw DEFLATE. Native ELF compilation still uses the PS5 SDK.
 
-`make test` runs five offline suites. `tools/test_modular_build.py` verifies a clean
-Wobkot staging tree with Poops' isolated compatibility assets and no Lua runtime.
+`make test` runs five local test suites. `tools/test_modular_build.py` verifies a clean
+Wobkot staging tree.
 `tools/test_elfldr_check.js` verifies
 the loopback probe and queue-stop behavior. `tools/test_autoload_payload.js` covers
 the final payload: ELF staging, hand-off to elfldr, short socket writes, and cleanup.
@@ -157,8 +152,8 @@ immediate automatic caching on bare load, error handling, repair confirmation an
 pointer redirection.
 `tools/test_selection_flow.js` checks that automatic caching begins across all
 supported firmwares, that unsupported firmwares are gated and rejected, that the
-pointer routes to `index.html`, that `selectExploit()` follows the firmware/network
-policy, that `autoloader.js` runs first and refuses to execute the final
+pointer routes to `index.html`, that `selectExploit()` dispatches Wobkot Relapse,
+that `autoloader.js` runs first and refuses to execute the final
 `autoload.js` handoff after an exploit failure, and that the modular Wobkot files
 are staged and cached. `SIMULATE=1|2` builds and
 `tools/build_cache_corruption_test_elfs.sh` cover failed-cache repair.

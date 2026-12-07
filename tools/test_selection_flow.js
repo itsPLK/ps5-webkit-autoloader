@@ -2,8 +2,7 @@
 // payloads/autoloader.js as a unified orchestrator. At runtime:
 //   1. It probes 127.0.0.1:9021 for an active ELF loader.
 //   2. It probes if the process is already jailbroken (uid 0).
-//   3. If exploitation is needed, it selects Wobkot Relapse or Poops from
-//      firmware and network status.
+//   3. If exploitation is needed, it invokes Wobkot Relapse.
 //   4. It dynamically executes the selected exploit via api.executePayload().
 //   5. It dynamically executes autoload.js to stream autoload.elf to elfldr.
 const assert = require('node:assert/strict');
@@ -46,7 +45,6 @@ function loadPage(options) {
     document: { getElementById: key => nodes[key] },
     navigator: {
       userAgent: options.fw ? 'PlayStation 5/' + options.fw : (options.ua !== undefined ? options.ua : 'Mozilla/5.0'),
-      onLine: options.onLine !== undefined ? options.onLine : true,
     },
     localStorage: {
       getItem: key => (saved.has(key) ? saved.get(key) : null),
@@ -90,7 +88,6 @@ function loadPointer(options) {
     document: { getElementById: key => nodes[key] },
     navigator: {
       userAgent: options.fw ? 'PlayStation 5/' + options.fw : (options.ua !== undefined ? options.ua : 'Mozilla/5.0'),
-      onLine: options.onLine !== undefined ? options.onLine : true,
     },
     localStorage: { getItem: key => (saved.has(key) ? saved.get(key) : null) },
     location: { search: options.search || '', replace: path => { target = path; } },
@@ -106,19 +103,12 @@ function loadPointer(options) {
 
 const autoloaderSrc = fs.readFileSync('payloads/autoloader.js', 'utf8');
 
-function testSelectExploit(options) {
-  const sandbox = {
-    URLSearchParams,
-    location: { search: options.search || '' },
-    navigator: {
-      userAgent: options.fw ? 'PlayStation 5/' + options.fw : (options.ua !== undefined ? options.ua : 'Mozilla/5.0'),
-      onLine: options.onLine !== undefined ? options.onLine : true,
-    },
-  };
+function testSelectExploit() {
+  const sandbox = {};
   vm.createContext(sandbox);
   const code = `(function() {
     ${autoloaderSrc.replace('return async function', 'return selectExploit; return async function')}
-  })()(${JSON.stringify(options.api || {})})`;
+  })()()`;
   return vm.runInContext(code, sandbox);
 }
 
@@ -152,13 +142,9 @@ function testSelectExploit(options) {
   }
 
   // 4. Pointer redirects directly to the single index.html on complete cache.
-  const pOnline = loadPointer({ fw: '11.00', onLine: true });
+  const pointer = loadPointer({ fw: '11.00' });
   await flush();
-  assert.equal(pOnline.target(), '/app/test-version/index.html');
-
-  const pOffline = loadPointer({ fw: '11.00', onLine: false });
-  await flush();
-  assert.equal(pOffline.target(), '/app/test-version/index.html');
+  assert.equal(pointer.target(), '/app/test-version/index.html');
 
   const pDeskFw = loadPointer({ ua: 'Mozilla/5.0', search: '?fw=9.05' });
   await flush();
@@ -176,43 +162,10 @@ function testSelectExploit(options) {
   assert.equal(incomplete.target(), undefined, 'Incomplete cache must not redirect');
   assert.match(incomplete.nodes.status.textContent, /incomplete/);
 
-  // 5. Automatic exploit dispatch mirrors the pre-Wobkot policy.
-  for (const fw of ['12.02', '12.70', '13.00', '13.60']) {
-    for (const onLine of [true, false]) {
-      const choice = testSelectExploit({ fw, onLine });
-      assert(choice.file.endsWith('relapse.js'), fw + ' must choose Wobkot Relapse');
-      assert.deepEqual([...choice.args], []);
-    }
-  }
-
-  for (const fw of ['3.00', '3.10', '3.20', '4.00', '4.02', '4.03', '4.50', '4.51',
-                    '5.00', '5.02', '5.10', '5.50', '6.00', '6.72']) {
-    for (const onLine of [true, false]) {
-      const choice = testSelectExploit({ fw, onLine });
-      assert(choice.file.endsWith('relapse.js'), fw + ' has no Poops profile');
-    }
-  }
-
-  for (const fw of ['7.00', '7.61', '8.60', '9.00', '9.05', '9.60', '10.01', '11.00',
-                    '11.40', '12.00']) {
-    const online = testSelectExploit({ fw, onLine: true });
-    assert(online.file.endsWith('relapse.js'), fw + ' online must choose Relapse');
-    const offline = testSelectExploit({ fw, onLine: false });
-    assert(offline.file.endsWith('poops.js'), fw + ' offline must choose Poops');
-  }
-
-  // Desktop query parameters follow the same firmware rules.
-  const desk905 = testSelectExploit({ ua: 'Mozilla/5.0', search: '?fw=9.05', onLine: true });
-  assert(desk905.file.endsWith('relapse.js'));
-  assert.deepEqual([...desk905.args], []);
-  const desk905Offline = testSelectExploit({
-    ua: 'Mozilla/5.0', search: '?fw=9.05', onLine: false,
-  });
-  assert(desk905Offline.file.endsWith('poops.js'));
-
-  const desk1300 = testSelectExploit({ ua: 'Mozilla/5.0', search: '?fw=13.00', onLine: false });
-  assert(desk1300.file.endsWith('relapse.js'));
-  assert.deepEqual([...desk1300.args], []);
+  // 5. Automatic exploit dispatch uses Wobkot Relapse.
+  const choice = testSelectExploit();
+  assert.equal(choice.file, 'payloads/relapse.js');
+  assert.deepEqual([...choice.args], []);
 
   // 6. Test the orchestrator execution flow in payloads/autoloader.js
   const AsyncFunction = (async function () {}).constructor;
@@ -269,13 +222,8 @@ function testSelectExploit(options) {
     assert(api.logs.some(l => l.msg.includes('Process is already jailbroken')));
   }
 
-  // Flow C: Neither -> executes the selected exploit, then autoload.js.
-  for (const selection of [
-    { fw: '11.00', onLine: true, exploit: /relapse\.js/ },
-    { fw: '11.00', onLine: false, exploit: /poops\.js/ },
-    { fw: '9.05', onLine: true, exploit: /relapse\.js/ },
-    { fw: '9.05', onLine: false, exploit: /poops\.js/ },
-  ]) {
+  // Flow C: Neither -> executes Relapse, then autoload.js.
+  {
     const api = makeMockApi({ elfldrRunning: false, jailbroken: false });
     // Mock global fetch for embedded files
     const origFetch = globalThis.fetch;
@@ -283,29 +231,16 @@ function testSelectExploit(options) {
       ok: true,
       text: async () => '// code for ' + url,
     });
-    const oldUA = globalThis.navigator;
-    const oldLocation = globalThis.location;
     try {
-      Object.defineProperty(globalThis, 'navigator', {
-        value: { userAgent: 'PlayStation 5/' + selection.fw, onLine: selection.onLine },
-        configurable: true,
-      });
-      globalThis.location = { search: '' };
       const run = await runner(api);
       if (typeof run === 'function') await run(api);
       assert.equal(api.executed.length, 2, 'Must execute exploit then autoload.js');
-      assert.match(api.executed[0].code, selection.exploit);
+      assert.match(api.executed[0].code, /relapse\.js/);
       assert.deepEqual(api.executed[0].payloadArgs, []);
       assert.match(api.executed[1].code, /code for .*?autoload\.js/);
       assert.equal(api.executed[1].payloadArgs[0], 'custom.elf');
     } finally {
       globalThis.fetch = origFetch;
-      if (oldUA === undefined) delete globalThis.navigator;
-      else Object.defineProperty(globalThis, 'navigator', {
-        value: oldUA, configurable: true,
-      });
-      if (oldLocation === undefined) delete globalThis.location;
-      else globalThis.location = oldLocation;
     }
   }
 
@@ -332,7 +267,7 @@ function testSelectExploit(options) {
     'Makefile should not build separate chain pages');
 
   // Generated frontend/dist may belong to an older build. The modular staging
-  // test constructs a clean tree and verifies both active exploit assets.
+  // test constructs a clean tree and verifies the Wobkot Relapse asset.
 
   // 8. The server holds no selection state and gates manifest per request:
   const httpServer = fs.readFileSync('src/http_server.c', 'utf8');
@@ -351,6 +286,6 @@ function testSelectExploit(options) {
       'src/http_server.c should still gate the manifest per request: ' + present);
   }
 
-  console.log('Selection flow passed: firmware/network auto-dispatch, ' +
+  console.log('Selection flow passed: Wobkot Relapse dispatch, ' +
     'orchestrator-first/autoload-last execution, and one modular index page.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

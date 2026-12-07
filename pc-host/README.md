@@ -3,8 +3,8 @@
 The setup host is built by remote-loader's `tools/build_host.py`; this
 repository does not maintain a separate DNS/HTTPS implementation. The generated
 `webkit-autoloader-host_v<version>.py` embeds the Wobkot-based modular page carrying
-the installer ELF and a TLS certificate. The selection orchestrator automatically
-chooses Wobkot Relapse or Poops from firmware and network status.
+the installer ELF and a TLS certificate. The selection orchestrator invokes
+Wobkot Relapse on all supported firmwares.
 It needs only Python's standard library.
 
 Run the generated script, set the PS5's DNS to your PC's IP, then open Settings →

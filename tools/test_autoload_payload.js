@@ -1,4 +1,4 @@
-// Offline checks for the final payload: stage the ELF and hand it to elfldr.
+// Local checks for the final payload: stage the ELF and hand it to elfldr.
 // The selected exploit starts elfldr directly, so this payload does not require a
 // separately published api.krw handle.
 const assert = require('node:assert/strict');

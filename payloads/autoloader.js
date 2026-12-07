@@ -2,10 +2,9 @@
 //
 // 1. Checks if an ELF loader daemon is already listening on loopback port 9021.
 // 2. Checks if the process is already jailbroken (uid 0).
-// 3. If exploitation is needed, selects Wobkot Relapse or Poops from firmware
-//    and network status, matching the pre-Wobkot automatic policy.
+// 3. If exploitation is needed, invokes Wobkot Relapse.
 // 4. Pre-fetches all needed assets before kernel exploit runs.
-// 5. Executes the chosen exploit via api.executePayload().
+// 5. Executes Wobkot Relapse via api.executePayload().
 // 6. Executes autoload.js to stage and stream the target ELF to elfldr on 9021.
 
 const NR = {
@@ -51,48 +50,12 @@ async function isJailbroken(api) {
   }
 }
 
-function selectExploit(api) {
-  let fw = 0;
-
-  const params = typeof location !== "undefined" && location.search
-    ? new URLSearchParams(location.search) : null;
-  const fwArg = params ? params.get("fw") : null;
-
-  let match = typeof navigator !== "undefined" && navigator.userAgent
-    ? /PlayStation 5\/(\d+\.\d+)/.exec(navigator.userAgent) : null;
-  if (!match && fwArg) match = ["PlayStation 5/" + fwArg, fwArg];
-
-  if (match) {
-    fw = parseFloat(match[1]);
-  } else if (typeof api.fw === "string" && api.fw !== "unknown") {
-    fw = parseFloat(api.fw);
-  }
-
-  const isOnline = typeof navigator !== "undefined" && !!navigator.onLine;
-
-  if (fw < 7.00 || (fw > 12.00 && fw <= 13.60)) {
-    return {
-      file: "payloads/relapse.js",
-      fallback: "relapse.js",
-      args: [],
-      reason: fw < 7.00
-        ? "Poops profiles begin at FW 7.00"
-        : "FW > 12.00 requires Relapse",
-    };
-  }
-  if (isOnline) {
-    return {
-      file: "payloads/relapse.js",
-      fallback: "relapse.js",
-      args: [],
-      reason: "network active",
-    };
-  }
+function selectExploit() {
   return {
-    file: "payloads/poops.js",
-    fallback: "poops.js",
+    file: "payloads/relapse.js",
+    fallback: "relapse.js",
     args: [],
-    reason: "offline mode (FW 7.00-12.00)",
+    reason: "Wobkot Relapse",
   };
 }
 

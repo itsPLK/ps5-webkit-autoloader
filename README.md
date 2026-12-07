@@ -112,15 +112,15 @@ etaHEN.elf
 If you want to create or test your own WebKit payloads, check out [ps5-webkit-remote-loader](https://github.com/itsPLK/ps5-webkit-remote-loader), which this project is based on. It lets you send and run JavaScript payloads directly over the network on port 9027.
 
 Build both release artifacts with `./build_release.sh` (Docker required). The modular
-page uses remote-loader's vendored Wobkot userland with Relapse and Poops.
-`autoloader.js` remains the first payload and owns exploit selection; `autoload.js`
-is executed last, after the selected exploit has started elfldr. Run `make test` for the offline
-checks and `make dev` for a local preview. See [ARCHITECTURE.md](ARCHITECTURE.md).
+page uses remote-loader's vendored Wobkot userland and Relapse on all supported
+firmwares. `autoloader.js` remains the first payload and owns
+exploit dispatch; `autoload.js` is executed last, after Relapse has started elfldr.
+Run `make test` for the local checks and `make dev` for a local preview.
+See [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Credits
 
 * **[ufm42](https://github.com/ufm42)** — [Wobkot](https://github.com/ufm42/wobkot), the active userland, ROP, and Relapse base
-* **[jordyidk](https://github.com/jordyidk)** & contributors — [slopkit (Poops)](https://github.com/jordyidk/slopkit)
 * **[soniciso1](https://github.com/soniciso1)**, **[ntfargo](https://github.com/ntfargo)** & contributors — [Relapse](https://github.com/soniciso1/relapse)
 * **[john-tornblom](https://github.com/john-tornblom)** — [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk/) and [elfldr](https://github.com/ps5-payload-dev/elfldr)
 * See [ps5-webkit-remote-loader](https://github.com/itsPLK/ps5-webkit-remote-loader) for runtime and toolchain credits.

@@ -78,7 +78,7 @@
     else if (/Wobkot Relapse completed|Created bin thread|kernel exploit complete, we are root/i.test(text)) update(90, 'ELF loader ready...');
     else if (/Achieved jailbreak|ps9_stage4.*PASS/i.test(text)) update(80, 'Privileges ready...');
     else if (/Achieved (?:unrestricted kernel RW|kernel ARW)|ps8_stage3.*PASS/i.test(text)) update(65, 'Kernel read/write ready...');
-    else if (/Wobkot Relapse|===RELAPSE===|kernel exploit starting|selected .*poops/i.test(text)) update(40, 'Starting kernel exploit...');
+    else if (/Wobkot Relapse|===RELAPSE===|kernel exploit starting/i.test(text)) update(40, 'Starting kernel exploit...');
     else if (/Wobkot userland ready|Achieved ROP/i.test(text)) update(30, 'WebKit ready...');
     else if (/Achieved ARW/i.test(text)) update(20, 'Preparing WebKit...');
     else if (/Starting Wobkot userland/i.test(text)) update(10, 'Starting WebKit exploit...');
