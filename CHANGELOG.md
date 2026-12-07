@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file.
 ### Dependencies
 * Updated Wobkot to [`728f988`](https://github.com/ufm42/wobkot/tree/728f988)
   - Relapse now works fully offline.
+* Updated [ps5-unified-autoloader](https://github.com/itsPLK/ps5-unified-autoloader) to v0.1.8
+  - includes bundled [Payload Manager](https://github.com/itsPLK/ps5-payload-manager) v0.6.6
 
 ### Changed
 * Dropped the Poops payload; Wobkot Relapse is the only kernel exploit.
