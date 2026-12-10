@@ -22,14 +22,16 @@ async function run(options = {}) {
   let connections = 0;
   let closed = 0;
   let unmapped = 0;
+  let wordWrites = 0;
+  const bulkWrites = [];
   const expectedElf = (options.args && options.args[0]) || 'autoload.elf';
   const api = {
     args: options.args || [],
     log: async () => {},
     p: {
       malloc(size) { const p = pointer(next); next += size; return p; },
-      write1(p, n) { memory.set(p.low, n & 255); },
-      write4(p, n) { for (let i = 0; i < 4; i++) memory.set(p.low + i, (n >>> (i * 8)) & 255); },
+      write1(p, n) { if (p.low >= mapped.low) wordWrites++; memory.set(p.low, n & 255); },
+      write4(p, n) { if (p.low >= mapped.low) wordWrites++; for (let i = 0; i < 4; i++) memory.set(p.low + i, (n >>> (i * 8)) & 255); },
       read4(p) { return [0, 1, 2, 3].reduce((v, i) => v | (memory.get(p.low + i) << (i * 8)), 0); },
     },
     chain: { async syscall(n, a, b, c) {
@@ -52,6 +54,15 @@ async function run(options = {}) {
       throw new Error('Unexpected syscall ' + n);
     } },
   };
+  if (!options.noBulk) {
+    // Mirrors remote-loader's Wobkot adapter: bulk copy limited to one memory window.
+    api.p.memoryWindowSize = 0x400;
+    api.p.writeBytes = (p, source) => {
+      assert(source.byteLength <= api.p.memoryWindowSize, 'bulk write exceeds the memory window');
+      bulkWrites.push(source.byteLength);
+      source.forEach((n, i) => memory.set(p.low + i, n));
+    };
+  }
   const sandbox = {
     api, console, DataView, Uint8Array,
     setTimeout(fn) { fn(); },
@@ -68,11 +79,11 @@ async function run(options = {}) {
   let error;
   try { await vm.runInContext(`(async function () { ${source}\n})().then(fn => fn(api))`, sandbox); }
   catch (e) { error = e; }
-  return { error, events, sent, bytes, closed, unmapped, connections };
+  return { error, events, sent, bytes, closed, unmapped, connections, wordWrites, bulkWrites };
 }
 
 (async () => {
-  // The happy path: the whole ELF arrives intact.
+  // The happy path: the whole ELF arrives intact, staged with window-sized bulk writes.
   const ok = await run();
   assert.ifError(ok.error);
   assert.deepEqual(ok.sent, [...ok.bytes]);
@@ -80,6 +91,16 @@ async function run(options = {}) {
   assert.equal(ok.closed, 1);
   assert.equal(ok.connections, 1);
   assert.deepEqual(ok.events, ['autoload.elf', 'map']);
+  assert.deepEqual(ok.bulkWrites, [0x400, 0x400, 0x400, 0x400, 0x7], 'window-sized chunks plus the tail');
+  assert.equal(ok.wordWrites, 0, 'no per-word writes when bulk copy is available');
+
+  // An API without writeBytes still stages the ELF word by word.
+  const legacy = await run({ noBulk: true });
+  assert.ifError(legacy.error);
+  assert.deepEqual(legacy.sent, [...legacy.bytes]);
+  assert.equal(legacy.bulkWrites.length, 0);
+  assert.equal(legacy.wordWrites, 0x401 + 3, 'word writes plus the byte tail');
+  assert.equal(legacy.unmapped, 1);
 
   // Custom named payload passed via payload args.
   const custom = await run({ args: ['ps5-unified-autoloader-v0.1.6-e7093cd.elf'] });
