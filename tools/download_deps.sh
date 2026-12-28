@@ -144,7 +144,8 @@ if [ ! -e "$PAYLOAD_SUBMODULE/.git" ]; then
     exit 1
 fi
 
-ELFLDR_TAG="${ELFLDR_TAG:-$(git -C "$ELFLDR_SUBMODULE" describe --tags --always 2>/dev/null || echo v0.27-b57d0e9)}"
+ELFLDR_TAG="${ELFLDR_TAG:-$(git -C "$ELFLDR_SUBMODULE" tag --points-at HEAD --list 'v[0-9]*' --sort=-version:refname 2>/dev/null | head -n 1)}"
+ELFLDR_TAG="${ELFLDR_TAG:-v0.28.1-8e1af35}"
 PAYLOAD_TAG="${PAYLOAD_TAG:-$(git -C "$PAYLOAD_SUBMODULE" describe --tags --always 2>/dev/null || echo v0.1.6-e7093cd)}"
 
 download_release "$ELFLDR_REPO" "$ELFLDR_TAG" "$ELFLDR_DEST"

@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.9.1] - 2026-12-29
+
+### Changed
+* **Faster ELF loading**: Stage the ELF with bulk writes instead of per-word writes. Thanks to [@rdmrocha](https://github.com/rdmrocha).
+
+### Dependencies
+* Updated [ps5-elfldr](https://github.com/itsPLK/ps5-elfldr) to v0.28.1.
+* Updated [ps5-unified-autoloader](https://github.com/itsPLK/ps5-unified-autoloader) to v0.1.9, including [Payload Manager](https://github.com/itsPLK/ps5-payload-manager) v0.6.7.
+
 ## [v0.9.0] - 2026-12-07
 
 ### Dependencies
